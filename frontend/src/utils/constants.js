@@ -1,0 +1,66 @@
+export const ROLES = {
+    CHEF_RESPONSABLE: 'CHEF_RESPONSABLE',
+    PHARMACIEN: 'PHARMACIEN'
+  }
+  
+  export const STATUT_COMMANDE = {
+    BROUILLON: 'BROUILLON',
+    EN_ATTENTE_VALIDATION: 'EN_ATTENTE_VALIDATION',
+    VALIDEE: 'VALIDEE',
+    EN_COURS_LIVRAISON: 'EN_COURS_LIVRAISON',
+    LIVREE_PARTIELLE: 'LIVREE_PARTIELLE',
+    LIVREE_COMPLETE: 'LIVREE_COMPLETE',
+    ANNULEE: 'ANNULEE',
+    REJETEE: 'REJETEE'
+  }
+  
+  export const TYPE_MOUVEMENT = {
+    ENTREE: 'ENTREE',
+    SORTIE: 'SORTIE',
+    PERTE: 'PERTE',
+    RETOUR: 'RETOUR',
+    AJUSTEMENT: 'AJUSTEMENT'
+  }
+  
+  export const STATUT_LOT = {
+    ACTIF: 'ACTIF',
+    EPUISE: 'EPUISE',
+    PERIME: 'PERIME',
+    RETIRE: 'RETIRE'
+  }
+  
+  export const TYPE_ALERTE = {
+    STOCK_CRITIQUE: 'STOCK_CRITIQUE',
+    STOCK_BAS: 'STOCK_BAS',
+    PEREMPTION_PROCHAINE: 'PEREMPTION_PROCHAINE',
+    PEREMPTION_IMMINENTE: 'PEREMPTION_IMMINENTE',
+    COMMANDE_EN_RETARD: 'COMMANDE_EN_RETARD',
+    COMMANDE_A_VALIDER: 'COMMANDE_A_VALIDER'
+  }
+  
+  export const ALERTE_NIVEAU = {
+    INFO: 'INFO',
+    WARNING: 'WARNING',
+    CRITICAL: 'CRITICAL'
+  }
+  
+  export const API_ENDPOINTS = {
+    AUTH: '/auth',
+    MEDICAMENTS: '/medicaments',
+    LOTS: '/lots',
+    MOUVEMENTS: '/mouvements',
+    COMMANDES: '/commandes',
+    FOURNISSEURS: '/fournisseurs',
+    ALERTES: '/alertes',
+    RAPPORTS: '/rapports',
+    DASHBOARD: '/dashboard',
+    LOGS: '/logs'
+  }
+  
+  export const LIMITS = {
+    MAX_PHARMACIENS: 3,
+    MAX_CHEF: 1,
+    MIN_PASSWORD_LENGTH: 6,
+    MAX_UPLOAD_SIZE: 5 * 1024 * 1024, // 5MB
+    POLLING_INTERVAL: 30000 // 30 secondes
+  }

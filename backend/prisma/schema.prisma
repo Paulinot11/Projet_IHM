@@ -1,0 +1,292 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum RoleUtilisateur {
+  CHEF_RESPONSABLE
+  PHARMACIEN
+}
+
+enum StatutLot {
+  ACTIF
+  EPUISE
+  PERIME
+  RETIRE
+}
+
+enum TypeMouvement {
+  ENTREE
+  SORTIE
+  PERTE
+  RETOUR
+  AJUSTEMENT
+}
+
+enum MotifSortie {
+  VENTE
+  DISPENSATION
+  DON
+  PERTE
+  TRANSFERT
+}
+
+enum StatutCommande {
+  BROUILLON
+  EN_ATTENTE_VALIDATION
+  VALIDEE
+  EN_COURS_LIVRAISON
+  LIVREE_PARTIELLE
+  LIVREE_COMPLETE
+  ANNULEE
+  REJETEE
+}
+
+enum TypeAlerte {
+  STOCK_CRITIQUE
+  STOCK_BAS
+  PEREMPTION_PROCHAINE
+  PEREMPTION_IMMINENTE
+  COMMANDE_EN_RETARD
+  COMMANDE_A_VALIDER
+}
+
+// ============================================
+// MODELS
+// ============================================
+
+model Utilisateur {
+  id                Int             @id @default(autoincrement())
+  nom               String
+  prenom            String
+  email             String          @unique
+  password          String
+  role              RoleUtilisateur @default(PHARMACIEN)
+  matricule         String?         @unique
+  telephone         String?
+  actif             Boolean         @default(true)
+  derniereConnexion DateTime?
+  createdBy         Int?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  // Relations
+  commandesValidees Commande[]       @relation("CommandesValidees")
+  commandesCrees    Commande[]       @relation("CommandesCrees")
+  mouvements        MouvementStock[]
+  livraisons        Livraison[]
+  alertesTraitees   Alerte[]         @relation("AlerteTraitement")
+  logsAudit         LogAudit[]
+
+  @@map("utilisateurs")
+}
+
+model Medicament {
+  id                    Int      @id @default(autoincrement())
+  codeCip               String   @unique
+  nom                   String
+  forme                 String?
+  dosage                Float?
+  uniteDosage           String?
+  prixAchat             Decimal? @db.Decimal(10, 2)
+  prixVente             Decimal? @db.Decimal(10, 2)
+  seuilAlerteQte        Int      @default(30)
+  seuilAlertePeremption Int      @default(30)
+  estActif              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  // Relations
+  lots       Lot[]
+  mouvements MouvementStock[]
+  alertes    Alerte[]
+  commandes  CommandeLigne[]
+
+  @@map("medicaments")
+}
+
+model Fournisseur {
+  id             Int      @id @default(autoincrement())
+  code           String   @unique
+  nom            String
+  email          String?
+  telephone      String?
+  adresse        String?
+  delaiLivraison Int?
+  estActif       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  // Relations
+  livraisons Livraison[]
+  commandes  Commande[]
+
+  @@map("fournisseurs")
+}
+
+model Lot {
+  id                   Int        @id @default(autoincrement())
+  numeroLotFournisseur String
+  idMedicament         Int
+  medicament           Medicament @relation(fields: [idMedicament], references: [id])
+  idLivraison          Int?
+  livraison            Livraison? @relation(fields: [idLivraison], references: [id])
+  dateFabrication      DateTime?
+  dateExpiration       DateTime
+  dateReception        DateTime   @default(now())
+  quantiteInitiale     Int
+  quantiteRestante     Int
+  prixAchatUnitaire    Decimal?   @db.Decimal(10, 2)
+  statut               StatutLot  @default(ACTIF)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  // Relations
+  mouvements MouvementStock[]
+  alertes    Alerte[]
+
+  @@unique([numeroLotFournisseur, idMedicament])
+  @@index([idMedicament])
+  @@index([dateExpiration])
+  @@index([statut])
+  @@map("lots")
+}
+
+model Livraison {
+  id            Int          @id @default(autoincrement())
+  numeroBl      String       @unique
+  dateLivraison DateTime
+  dateReception DateTime     @default(now())
+  idFournisseur Int?
+  fournisseur   Fournisseur? @relation(fields: [idFournisseur], references: [id])
+  statut        String       @default("RECUE")
+  montantTotal  Decimal?     @db.Decimal(12, 2)
+  idUtilisateur Int
+  utilisateur   Utilisateur  @relation(fields: [idUtilisateur], references: [id])
+  createdAt     DateTime     @default(now())
+
+  // Relations
+  lots Lot[]
+
+  @@index([dateLivraison])
+  @@map("livraisons")
+}
+
+model MouvementStock {
+  id               Int           @id @default(autoincrement())
+  idLot            Int
+  lot              Lot           @relation(fields: [idLot], references: [id])
+  idUtilisateur    Int
+  utilisateur      Utilisateur   @relation(fields: [idUtilisateur], references: [id])
+  type             TypeMouvement
+  quantite         Int
+  motif            MotifSortie?
+  prixUnitaire     Decimal?      @db.Decimal(10, 2)
+  numeroFacture    String?
+  numeroOrdonnance String?
+  dateMouvement    DateTime      @default(now())
+  commentaire      String?
+  estAnnule        Boolean       @default(false)
+  annulePar        Int?
+  motifAnnulation  String?
+  dateAnnulation   DateTime?
+
+  // Relation inverse
+  medicament   Medicament? @relation(fields: [idMedicament], references: [id])
+  idMedicament Int?
+
+  @@index([idLot])
+  @@index([dateMouvement])
+  @@index([idUtilisateur])
+  @@map("mouvements_stock")
+}
+
+model Commande {
+  id                  Int            @id @default(autoincrement())
+  numeroCommande      String         @unique
+  idFournisseur       Int
+  fournisseur         Fournisseur    @relation(fields: [idFournisseur], references: [id])
+  idCreateur          Int
+  createur            Utilisateur    @relation("CommandesCrees", fields: [idCreateur], references: [id])
+  idValidateur        Int?
+  validateur          Utilisateur?   @relation("CommandesValidees", fields: [idValidateur], references: [id])
+  dateCommande        DateTime       @default(now())
+  dateLivraisonPrevue DateTime?
+  dateLivraisonReelle DateTime?
+  dateValidation      DateTime?
+  statut              StatutCommande @default(BROUILLON)
+  montantTotal        Decimal?       @db.Decimal(12, 2)
+  commentaire         String?
+  motifRejet          String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  // Relations
+  lignes CommandeLigne[]
+
+  @@index([idFournisseur])
+  @@index([statut])
+  @@map("commandes")
+}
+
+model CommandeLigne {
+  id                Int        @id @default(autoincrement())
+  idCommande        Int
+  commande          Commande   @relation(fields: [idCommande], references: [id])
+  idMedicament      Int
+  medicament        Medicament @relation(fields: [idMedicament], references: [id])
+  quantiteCommandee Int
+  quantiteRecue     Int        @default(0)
+  prixUnitaire      Decimal    @db.Decimal(10, 2)
+
+  @@unique([idCommande, idMedicament])
+  @@map("commandes_lignes")
+}
+
+model Alerte {
+  id                    Int         @id @default(autoincrement())
+  idMedicament          Int?
+  medicament            Medicament? @relation(fields: [idMedicament], references: [id])
+  idLot                 Int?
+  lot                   Lot?        @relation(fields: [idLot], references: [id])
+  typeAlerte            TypeAlerte
+  message               String
+  niveau                String
+  dateAlerte            DateTime    @default(now())
+  estTraitee            Boolean     @default(false)
+  dateTraitement        DateTime?
+  traiteePar            Int?
+  commentaireTraitement String?
+
+  // Relation inverse
+  traiteur Utilisateur? @relation("AlerteTraitement", fields: [traiteePar], references: [id])
+
+  @@index([idMedicament])
+  @@index([estTraitee])
+  @@map("alertes")
+}
+
+model LogAudit {
+  id            Int         @id @default(autoincrement())
+  idUtilisateur Int
+  utilisateur   Utilisateur @relation(fields: [idUtilisateur], references: [id])
+  action        String
+  entityType    String?
+  entityId      Int?
+  oldState      Json?
+  newState      Json?
+  ipAdresse     String?
+  userAgent     String?
+  createdAt     DateTime    @default(now())
+
+  @@index([idUtilisateur])
+  @@index([createdAt])
+  @@map("logs_audit")
+}
